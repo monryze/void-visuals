@@ -273,6 +273,11 @@
   .feature h3 { font-size: 16px; margin-bottom: 6px; }
   .feature p { color: var(--muted); font-size: 13px; line-height: 1.5; }
 
+  .feature.clickable { cursor: pointer; }
+  .feature.clickable:hover {
+    border-color: var(--accent);
+  }
+
   .steps {
     margin-top: 56px;
     background: var(--panel);
@@ -348,6 +353,159 @@
   }
 
   .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ===== ЧАТ ПОДДЕРЖКИ ===== */
+  .chat-widget {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+  }
+
+  .chat-toggle {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border: none;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    box-shadow: 0 10px 30px var(--accent-glow);
+    transition: transform .2s ease, box-shadow .2s ease;
+  }
+
+  .chat-toggle:hover {
+    transform: scale(1.08);
+    box-shadow: 0 14px 40px rgba(139,92,246,.65);
+  }
+
+  .chat-toggle svg { width: 28px; height: 28px; }
+
+  .chat-window {
+    width: 340px;
+    max-width: calc(100vw - 48px);
+    height: 440px;
+    max-height: calc(100vh - 140px);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.7);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(20px) scale(.95);
+    pointer-events: none;
+    transition: opacity .25s ease, transform .25s ease;
+  }
+
+  .chat-window.open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+
+  .chat-header {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #fff;
+  }
+
+  .chat-header h4 { font-size: 15px; font-weight: 700; }
+  .chat-header span {
+    font-size: 11px;
+    opacity: .85;
+    display: block;
+    margin-top: 2px;
+  }
+
+  .chat-close {
+    background: none;
+    border: none;
+    color: #fff;
+    font-size: 22px;
+    cursor: pointer;
+    line-height: 1;
+    padding: 0 4px;
+  }
+
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--bg);
+  }
+
+  .msg {
+    max-width: 85%;
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    line-height: 1.45;
+    word-wrap: break-word;
+  }
+
+  .msg.bot {
+    align-self: flex-start;
+    background: var(--panel-2);
+    color: var(--text);
+    border-bottom-left-radius: 4px;
+  }
+
+  .msg.user {
+    align-self: flex-end;
+    background: var(--accent);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+
+  .chat-input-area {
+    display: flex;
+    padding: 10px;
+    gap: 8px;
+    border-top: 1px solid var(--border);
+    background: var(--panel);
+  }
+
+  .chat-input {
+    flex: 1;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-size: 13.5px;
+    outline: none;
+  }
+
+  .chat-input:focus { border-color: var(--accent); }
+
+  .chat-send {
+    background: var(--accent);
+    border: none;
+    border-radius: 10px;
+    width: 42px;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    cursor: pointer;
+    transition: background .2s;
+  }
+
+  .chat-send:hover { background: var(--accent-2); }
+  .chat-send svg { width: 18px; height: 18px; }
 </style>
 </head>
 <body>
@@ -394,7 +552,7 @@
       <h3>Безопасно</h3>
       <p>Никаких вирусов и лишних файлов — только визуальные моды.</p>
     </div>
-    <div class="feature">
+    <div class="feature clickable" id="feedbackCard">
       <div class="icon">🔄</div>
       <h3>Обратная связь</h3>
       <p>Нашёл баг или есть идея? Напиши мне — поправлю.</p>
@@ -429,6 +587,37 @@
 
 </div>
 
+<!-- ===== ЧАТ ПОДДЕРЖКИ ===== -->
+<div class="chat-widget">
+  <div class="chat-window" id="chatWindow">
+    <div class="chat-header">
+      <div>
+        <h4>Поддержка Void Visuals</h4>
+        <span>Обычно отвечаем быстро</span>
+      </div>
+      <button class="chat-close" id="chatClose" aria-label="Закрыть чат">×</button>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <div class="msg bot">Привет! Чем помочь? Опиши проблему или идею.</div>
+    </div>
+    <div class="chat-input-area">
+      <input type="text" class="chat-input" id="chatInput" placeholder="Напиши сообщение...">
+      <button class="chat-send" id="chatSend" aria-label="Отправить">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <button class="chat-toggle" id="chatToggle" aria-label="Открыть чат поддержки">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+    </svg>
+  </button>
+</div>
+
 <div class="toast" id="toast">✅ Скачивание началось!</div>
 
 <script>
@@ -438,6 +627,80 @@
   btn.addEventListener('click', () => {
     toast.classList.add('show');
     setTimeout(() => toast.classList.remove('show'), 2500);
+  });
+
+  // ===== ЧАТ ПОДДЕРЖКИ =====
+  const chatToggle = document.getElementById('chatToggle');
+  const chatWindow = document.getElementById('chatWindow');
+  const chatClose = document.getElementById('chatClose');
+  const chatMessages = document.getElementById('chatMessages');
+  const chatInput = document.getElementById('chatInput');
+  const chatSend = document.getElementById('chatSend');
+  const feedbackCard = document.getElementById('feedbackCard');
+
+  const TG_TOKEN = '9225454873:AAHiX8LhfffijiTsbgA94R3hACXOE5fAr8U';
+  const TG_CHAT_ID = '869194451';
+
+  function openChat() {
+    chatWindow.classList.add('open');
+    chatInput.focus();
+  }
+  function closeChat() {
+    chatWindow.classList.remove('open');
+  }
+
+  chatToggle.addEventListener('click', () => {
+    chatWindow.classList.contains('open') ? closeChat() : openChat();
+  });
+  chatClose.addEventListener('click', closeChat);
+  feedbackCard.addEventListener('click', openChat);
+
+  function addMessage(text, who) {
+    const msg = document.createElement('div');
+    msg.className = 'msg ' + who;
+    msg.textContent = text;
+    chatMessages.appendChild(msg);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  async function sendMessage() {
+    const text = chatInput.value.trim();
+    if (!text) return;
+
+    addMessage(text, 'user');
+    chatInput.value = '';
+
+    const tgText =
+      '📩 Сообщение из чата Void Visuals\n\n' +
+      text +
+      '\n\n🌐 Страница: ' + window.location.href +
+      '\n🕒 ' + new Date().toLocaleString('ru-RU');
+
+    try {
+      const res = await fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: TG_CHAT_ID,
+          text: tgText
+        })
+      });
+
+      if (!res.ok) throw new Error('Telegram error');
+
+      setTimeout(() => {
+        addMessage('Сообщение отправлено! Спасибо, я скоро отвечу.', 'bot');
+      }, 400);
+    } catch (err) {
+      setTimeout(() => {
+        addMessage('Не удалось отправить. Попробуй ещё раз чуть позже.', 'bot');
+      }, 400);
+    }
+  }
+
+  chatSend.addEventListener('click', sendMessage);
+  chatInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') sendMessage();
   });
 </script>
 
